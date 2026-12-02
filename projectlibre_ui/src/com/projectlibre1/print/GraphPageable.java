@@ -341,8 +341,9 @@ public class GraphPageable extends PrintDocument implements ViewPrintableParams{
 		GraphParams params=renderer.getParams();
 		double zw=extendedPrintService.getWRatio(pw, iw,params);
 		double zh=extendedPrintService.getHRatio(ph, ih,params);
-		setTotalZoomX(zw);
-		setTotalZoomY(zh);
+		double zoom=Math.min(zw,zh);
+		setTotalZoomX(zoom);
+		setTotalZoomY(zoom);
 	}
 
 

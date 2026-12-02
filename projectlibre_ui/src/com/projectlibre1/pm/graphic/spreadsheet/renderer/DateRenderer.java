@@ -56,11 +56,14 @@
 package com.projectlibre1.pm.graphic.spreadsheet.renderer;
 
 import java.awt.Component;
+import java.text.DateFormat;
 import java.util.Date;
 
 import javax.swing.JTable;
 
 import com.projectlibre1.options.EditOption;
+import com.projectlibre1.field.Field;
+import com.projectlibre1.pm.graphic.spreadsheet.common.CommonSpreadSheetModel;
 
 public class DateRenderer extends SimpleRenderer {
 	public DateRenderer() {
@@ -69,8 +72,15 @@ public class DateRenderer extends SimpleRenderer {
 
     public Component getTableCellRendererComponent(JTable table, Object value,
             boolean isSelected, boolean isEnabled, int row, int col) {
-        if ((value != null) && (value instanceof Date)) 
-        	value = EditOption.getInstance().getDateFormat().format((Date) value); 
+        if ((value != null) && (value instanceof Date)) {
+        	DateFormat format=EditOption.getInstance().getDateFormat();
+        	if (table.getModel() instanceof CommonSpreadSheetModel) {
+        		Field field=((CommonSpreadSheetModel)table.getModel()).getFieldInColumn(col+1);
+        		if (field!=null&&field.isDateOnly())
+        			format=EditOption.getInstance().getShortDateFormat();
+        	}
+        	value = format.format((Date) value);
+        }
         Component retorno = super.getTableCellRendererComponent(table, value, isSelected, isEnabled, row, col);
         return retorno;
     }

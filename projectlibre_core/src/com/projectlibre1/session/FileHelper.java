@@ -62,6 +62,7 @@ import java.util.prefs.Preferences;
 import javax.swing.Icon;
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.filechooser.FileView;
 import javax.swing.UIManager;
 
@@ -178,6 +179,9 @@ public class FileHelper {
 		    }
 	
 		};
+		FileFilter preferredProjectFilter=new FileNameExtensionFilter(
+			Messages.getString("File.projects")+" (*.mpp, *."+DEFAULT_FILE_EXTENSION,
+			"mpp", DEFAULT_FILE_EXTENSION);
 		
 		if (save){
 			if (microsoftFilter.accept(fileChooser.getSelectedFile())){ //To select the good filter by default
@@ -193,6 +197,8 @@ public class FileHelper {
 			fileChooser.addChoosableFileFilter(microsoftXMLFilter);
 			fileChooser.addChoosableFileFilter(plannerFilter);
 			fileChooser.addChoosableFileFilter(projectFilter);
+			fileChooser.addChoosableFileFilter(preferredProjectFilter);
+			fileChooser.setFileFilter(preferredProjectFilter);
 		}
 
 		if (fileChooser.showDialog(fileChooserParent, null)!=JFileChooser.APPROVE_OPTION)

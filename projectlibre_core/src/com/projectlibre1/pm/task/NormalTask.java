@@ -265,6 +265,7 @@ public class NormalTask extends Task implements Allocation, TaskSpecificFields,
 				duration = getEffectiveWorkCalendar().compare(end,getStart(),false);
 			}
 		}
+		duration = Duration.useTimeUnitOfInNone(duration, getRawDuration());
 		duration = Duration.setAsEstimated(duration,estimated);
 		return duration;
 

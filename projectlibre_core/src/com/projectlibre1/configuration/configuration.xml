@@ -108,9 +108,9 @@
 		</class>
 
 		<class name="com.projectlibre1.pm.time.MutableHasStartAndEnd">
-			<field property="start" id="Field.start" date="true" startValue="true"
+			<field property="start" id="Field.start" date="true" dateOnly="true" startValue="true"
 				groupSum="Minimum" />
-			<field property="end" id="Field.finish" date="true" endValue="true"
+			<field property="end" id="Field.finish" date="true" dateOnly="true" endValue="true"
 				groupSum="Maximum" />
 		</class>
 		<class name="com.projectlibre1.pm.scheduling.Schedule">

@@ -57,7 +57,12 @@ package com.projectlibre1.pm.graphic.gantt;
 
 import java.awt.Cursor;
 import java.awt.Shape;
+import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Rectangle2D;
+
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 
 import com.projectlibre1.pm.graphic.graph.GraphInteractor;
 import com.projectlibre1.pm.graphic.graph.GraphUI;
@@ -94,6 +99,37 @@ public class GanttInteractor extends GraphInteractor{
 	public GanttInteractor(GraphUI ui) {
 		super(ui);
 		popup=new GanttPopupMenu(this);
+	}
+
+	public void mouseWheelMoved(MouseWheelEvent e) {
+		int rotation=e.getWheelRotation();
+		if (rotation==0) return;
+
+		if (e.isControlDown()){
+			CoordinatesConverter coord=getCoord();
+			for (int i=0;i<Math.abs(rotation);i++){
+				if (rotation<0){
+					if (!coord.canZoomIn()) break;
+					coord.zoomIn();
+				}else{
+					if (!coord.canZoomOut()) break;
+					coord.zoomOut();
+				}
+			}
+			e.consume();
+			return;
+		}
+
+		JScrollPane scrollPane=(JScrollPane)SwingUtilities.getAncestorOfClass(JScrollPane.class,getGraph());
+		if (scrollPane==null) return;
+
+		JScrollBar scrollBar=scrollPane.getVerticalScrollBar();
+		int direction=rotation>0?1:-1;
+		int scrollDelta=e.getScrollType()==MouseWheelEvent.WHEEL_BLOCK_SCROLL
+			? rotation*scrollBar.getBlockIncrement(direction)
+			: e.getUnitsToScroll()*scrollBar.getUnitIncrement(direction);
+		scrollBar.setValue(scrollBar.getValue()+scrollDelta);
+		e.consume();
 	}
 
 

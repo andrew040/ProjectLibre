@@ -147,6 +147,10 @@ public class PrintDocumentFactory {
 		transformer.setUserSorterId(srcTransformer.getUserSorterId()); //this is valid just because the views have the same transformers
 		transformer.setUserGrouperId(srcTransformer.getUserGrouperId()); //this is valid just because the views have the same transformers
 		GraphPageable document=new GraphPageable(renderer,printOnly,pdfAsDefault,true);
+		if (view instanceof GanttView) {
+			long[] visibleRange = ((GanttView)view).getVisibleGanttTimeRange();
+			if (visibleRange != null) document.setGanttTimeRange(visibleRange[0], visibleRange[1]);
+		}
 		return document;
 	}
 

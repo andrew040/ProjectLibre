@@ -228,6 +228,9 @@ public class GanttSVGRenderer implements SVGRenderer,Cloneable{
 	public GraphParams getParams() {
 		return params;
 	}
+	public CoordinatesConverter getCoordinatesConverter() {
+		return coord;
+	}
 	public Project getProject() {
 		return project;
 	}

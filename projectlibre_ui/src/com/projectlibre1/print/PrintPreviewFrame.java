@@ -70,6 +70,7 @@ import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.FlowLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.NoninvertibleTransformException;
 import java.awt.geom.Rectangle2D;
@@ -77,11 +78,13 @@ import java.awt.image.BufferedImage;
 import java.awt.print.PageFormat;
 import java.awt.print.PrinterException;
 import java.util.ArrayList;
+import java.util.Date;
 
 import javax.swing.Action;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JToolBar;
@@ -92,13 +95,18 @@ import org.apache.batik.util.gui.resource.ActionMap;
 import org.apache.batik.util.gui.resource.MissingListenerException;
 
 import com.projectlibre1.contrib.ClassLoaderUtils;
+import com.projectlibre1.dialog.util.ComponentFactory;
+import com.projectlibre1.dialog.util.ExtDateField;
 import com.projectlibre1.help.HelpUtil;
 import com.projectlibre1.menu.MenuActionConstants;
 import com.projectlibre1.menu.MenuActionsMap;
 import com.projectlibre1.menu.MenuManager;
 import com.projectlibre1.pm.graphic.IconManager;
+import com.projectlibre1.pm.graphic.timescale.CoordinatesConverter;
+import com.projectlibre1.offline_graphics.GanttSVGRenderer;
 import com.projectlibre1.strings.Messages;
 import com.projectlibre1.util.Alert;
+import com.projectlibre1.util.DateTime;
 
 
 public class PrintPreviewFrame extends JFrame implements  ActionMap, MenuActionConstants{
@@ -109,6 +117,8 @@ public class PrintPreviewFrame extends JFrame implements  ActionMap, MenuActionC
    protected GraphPageable document;
    private int pageIndex = 0;
    private double zoom;
+   private ExtDateField rangeStart;
+   private ExtDateField rangeEnd;
 
     public PrintPreviewFrame (GraphPageable document) {
        super ();
@@ -145,7 +155,12 @@ public class PrintPreviewFrame extends JFrame implements  ActionMap, MenuActionC
 
 		menuManager = MenuManager.getInstance(this);
 		JToolBar toolBar = menuManager.getToolBar(MenuManager.PRINT_PREVIEW_TOOL_BAR);
-        getContentPane().add(toolBar, BorderLayout.BEFORE_FIRST_LINE);
+		JPanel topPanel = new JPanel(new BorderLayout());
+		topPanel.add(toolBar, BorderLayout.NORTH);
+		if (isGanttPrintDocument()) {
+			topPanel.add(createDateRangePanel(), BorderLayout.SOUTH);
+		}
+        getContentPane().add(topPanel, BorderLayout.BEFORE_FIRST_LINE);
          actionsMap.setEnabledDocumentMenuActions(true);
 
          pagePanel=new PagePanel();
@@ -155,6 +170,60 @@ public class PrintPreviewFrame extends JFrame implements  ActionMap, MenuActionC
          getContentPane().add(pageScrollPane,BorderLayout.CENTER);
 
          addFormatPanel();
+	}
+
+	private JPanel createDateRangePanel() {
+		JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		rangeStart = ComponentFactory.createDateField();
+		rangeEnd = ComponentFactory.createDateField();
+		panel.add(new JLabel("Print from:"));
+		panel.add(rangeStart);
+		panel.add(new JLabel("to:"));
+		panel.add(rangeEnd);
+		panel.add(new JButton(new javax.swing.AbstractAction("Apply") {
+			public void actionPerformed(ActionEvent event) {
+				applyDateRange();
+			}
+		}));
+		updateDateRangeFields();
+		return panel;
+	}
+
+	private void applyDateRange() {
+		Date startDate = rangeStart.getDateValue();
+		Date endDate = rangeEnd.getDateValue();
+		if (startDate == null || endDate == null) {
+			Alert.error("Enter both a start and end date.", this);
+			return;
+		}
+
+		GanttSVGRenderer renderer = (GanttSVGRenderer)document.getRenderer();
+		CoordinatesConverter coord = renderer.getCoordinatesConverter();
+		long selectedStart = DateTime.dayFloor(DateTime.gmt(startDate));
+		long selectedEnd = DateTime.midnightNextDay(DateTime.dayFloor(DateTime.gmt(endDate)));
+		long start = coord.getTimescaleManager().getScale().ceil1(selectedStart);
+		long end = coord.getTimescaleManager().getScale().floor1(selectedEnd);
+		if (start >= end) {
+			Alert.error("The selected date range contains no complete timescale columns.", this);
+			return;
+		}
+
+		document.setGanttTimeRange(start, end);
+		pageIndex = 0;
+		updateDateRangeFields();
+		updatePanel();
+	}
+
+	private void updateDateRangeFields() {
+		if (rangeStart == null || rangeEnd == null || !isGanttPrintDocument()) return;
+		CoordinatesConverter coord = ((GanttSVGRenderer)document.getRenderer()).getCoordinatesConverter();
+		rangeStart.setValue(DateTime.fromGmt(new Date(coord.getOrigin())));
+		rangeEnd.setValue(DateTime.fromGmt(new Date(coord.getEnd() - 1)));
+	}
+
+	private boolean isGanttPrintDocument() {
+		return document.getRenderer() instanceof GanttSVGRenderer
+			&& document.getRenderer().getParams().isSupportLeftAndRightParts();
 	}
 
 

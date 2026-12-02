@@ -64,6 +64,8 @@ import javax.swing.JTable;
 import com.projectlibre1.options.EditOption;
 import com.projectlibre1.field.Field;
 import com.projectlibre1.pm.graphic.spreadsheet.common.CommonSpreadSheetModel;
+import com.projectlibre1.pm.graphic.model.cache.GraphicNode;
+import com.projectlibre1.pm.graphic.spreadsheet.SpreadSheetParams;
 
 public class DateRenderer extends SimpleRenderer {
 	public DateRenderer() {
@@ -74,7 +76,7 @@ public class DateRenderer extends SimpleRenderer {
             boolean isSelected, boolean isEnabled, int row, int col) {
         if ((value != null) && (value instanceof Date)) {
         	DateFormat format=EditOption.getInstance().getDateFormat();
-        	if (table.getModel() instanceof CommonSpreadSheetModel) {
+        	if (table != null && table.getModel() instanceof CommonSpreadSheetModel) {
         		Field field=((CommonSpreadSheetModel)table.getModel()).getFieldInColumn(col+1);
         		if (field!=null&&field.isDateOnly())
         			format=EditOption.getInstance().getShortDateFormat();
@@ -84,5 +86,12 @@ public class DateRenderer extends SimpleRenderer {
         Component retorno = super.getTableCellRendererComponent(table, value, isSelected, isEnabled, row, col);
         return retorno;
     }
+
+	public Component getComponent(Object value, GraphicNode node, Field field, SpreadSheetParams params) {
+		if (value instanceof Date && field != null && field.isDateOnly()) {
+			value = EditOption.getInstance().getShortDateFormat().format((Date)value);
+		}
+		return super.getComponent(value, node, field, params);
+	}
 
 }

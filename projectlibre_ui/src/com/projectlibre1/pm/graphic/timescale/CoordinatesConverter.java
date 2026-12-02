@@ -113,6 +113,15 @@ public class CoordinatesConverter implements ScheduleEventListener, Serializable
 		//adaptEnd(getLargeEnd(),true);
         return end;
     }
+	public void setTimeInterval(long origin, long end) {
+		if (origin >= end) {
+			throw new IllegalArgumentException("The end of the time interval must be after its start");
+		}
+		if (this.origin == origin && this.end == end) return;
+		this.origin = origin;
+		this.end = end;
+		fireTimeScaleChanged(this, TimeScaleEvent.ORIGIN_AND_END_CHANGE);
+	}
 	/*public long getFloorOrigin() {
 		long t=getTimescaleManager().getScale().floor1(origin);
 		System.out.println("Origin: "+CalendarUtil.toString(t)+"/"+CalendarUtil.toString(origin));

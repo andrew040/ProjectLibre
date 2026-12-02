@@ -64,6 +64,7 @@ import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
 
 import com.projectlibre1.offline_graphics.SVGRenderer;
+import com.projectlibre1.offline_graphics.GanttSVGRenderer;
 import com.projectlibre1.pm.graphic.graph.GraphParams;
 import com.projectlibre1.pm.graphic.spreadsheet.SpreadSheetParams;
 import com.projectlibre1.pm.graphic.spreadsheet.renderer.FontManager;
@@ -315,6 +316,15 @@ public class GraphPageable extends PrintDocument implements ViewPrintableParams{
 
 	public SVGRenderer getRenderer() {
 		return renderer;
+	}
+
+	public void setGanttTimeRange(long start, long end) {
+		if (!(renderer instanceof GanttSVGRenderer)) return;
+		((GanttSVGRenderer)renderer).getCoordinatesConverter().setTimeInterval(start, end);
+		if (!scaleToSelected) {
+			updateZoom(fitToSettings.getColumns(), fitToSettings.getRows());
+		}
+		update();
 	}
 
 

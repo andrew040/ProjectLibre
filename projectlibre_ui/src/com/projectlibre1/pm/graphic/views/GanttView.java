@@ -56,6 +56,7 @@
 package com.projectlibre1.pm.graphic.views;
 
 import java.awt.Dimension;
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -98,6 +99,7 @@ import com.projectlibre1.pm.task.Task;
 import com.projectlibre1.pm.task.TaskSnapshot;
 import com.projectlibre1.pm.time.HasStartAndEnd;
 import com.projectlibre1.strings.Messages;
+import com.projectlibre1.timescale.TimeScale;
 import com.projectlibre1.undo.UndoController;
 import com.projectlibre1.workspace.WorkspaceSetting;
 
@@ -359,6 +361,17 @@ public class GanttView extends SplittedView implements BaseView, ScheduleEventLi
 
 	public Gantt getGantt() {
 		return gantt;
+	}
+	public long[] getVisibleGanttTimeRange() {
+		if (gantt == null || ganttScrollPane == null) return null;
+		Point position = ganttScrollPane.getViewport().getViewPosition();
+		Dimension extent = ganttScrollPane.getViewport().getExtentSize();
+		if (extent.width <= 0) return null;
+
+		TimeScale timeScale = coord.getTimescaleManager().getScale();
+		long start = timeScale.ceil1(Math.round(coord.toTime(position.x)));
+		long end = timeScale.floor1(Math.round(coord.toTime(position.x + extent.width)));
+		return start < end ? new long[] { start, end } : null;
 	}
 	public boolean isPrintable() {
 		return true;

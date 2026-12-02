@@ -61,7 +61,11 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.DateFormat;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.JTable;
@@ -74,6 +78,7 @@ import net.sf.nachocalendar.table.DateFieldTableEditor;
 
 import com.projectlibre1.pm.graphic.frames.GraphicManager;
 import com.projectlibre1.pm.graphic.spreadsheet.SpreadSheetModel;
+import com.projectlibre1.pm.task.Task;
 import com.projectlibre1.field.Field;
 import com.projectlibre1.field.FieldConverter;
 import com.projectlibre1.field.FieldParseException;
@@ -86,6 +91,7 @@ import com.projectlibre1.util.DateTime;
 public class DateEditor extends DateFieldTableEditor {
 	protected ExtDateField dateField;
 	private Date initialValue = null;
+	private long projectStart = 0L;
 	public DateEditor() {
 	}
 	public static class ExtDateField extends DateField implements KeyboardFocusable {
@@ -140,6 +146,9 @@ public class DateEditor extends DateFieldTableEditor {
     public Component getTableCellEditorComponent(JTable table, Object value,
             boolean isSelected, int row, int col) {
 		Field field = ((SpreadSheetModel)table.getModel()).getFieldInColumn(col+1);
+		Object rowObject = ((SpreadSheetModel)table.getModel()).getObjectInRow(row);
+		Task task = rowObject instanceof Task ? (Task)rowObject : null;
+		projectStart = task == null || task.getProject() == null ? 0L : task.getProject().getStart();
 		DateFormat format;
 		if (field.isDateOnly())
 			format = EditOption.getInstance().getShortDateFormat();
@@ -181,7 +190,7 @@ public class DateEditor extends DateFieldTableEditor {
 			return super.stopCellEditing();
 		} else {
 			try {
-				date = (Date) FieldConverter.convert(text,Date.class,null);
+				date = parseDate(text);
 			} catch (FieldParseException e) {
 				cancelCellEditing();
 				Alert.warn(Messages.getString("Message.invalidDate"),dateField);
@@ -195,5 +204,50 @@ public class DateEditor extends DateFieldTableEditor {
 			
 		dateField.setValue(date);
 		return super.stopCellEditing();
+	}
+
+	private Date parseDate(String text) throws FieldParseException {
+		Date date = parseDateWithoutYear(text.trim());
+		return date == null ? (Date)FieldConverter.convert(text,Date.class,null) : date;
+	}
+
+	private Date parseDateWithoutYear(String text) {
+		if (text.length() == 0) return null;
+		String normalized = text.replace(",", "").replaceAll("\\.$", "").trim();
+		String[] patterns = {
+			"d MMMM", "d MMM", "MMMM d", "MMM d",
+			"d-MMMM", "d-MMM", "MMMM-d", "MMM-d"
+		};
+		for (int i = 0; i < patterns.length; i++) {
+			SimpleDateFormat format = new SimpleDateFormat(patterns[i], Locale.getDefault());
+			format.setLenient(false);
+			format.setTimeZone(EditOption.getInstance().getShortDateFormat().getTimeZone());
+			ParsePosition position = new ParsePosition(0);
+			Date parsed = format.parse(normalized, position);
+			if (parsed == null || position.getIndex() != normalized.length()) continue;
+
+			Calendar parsedDate = DateTime.calendarInstance();
+			parsedDate.setTime(parsed);
+			int month = parsedDate.get(Calendar.MONTH);
+			int day = parsedDate.get(Calendar.DAY_OF_MONTH);
+			long reference = projectStart == 0L ? DateTime.midnightToday() : DateTime.dayFloor(projectStart);
+			Calendar referenceDate = DateTime.calendarInstance();
+			referenceDate.setTimeInMillis(reference);
+			int year = referenceDate.get(Calendar.YEAR);
+
+			for (int offset = 0; offset < 8; offset++) {
+				Calendar candidate = DateTime.calendarInstance();
+				candidate.clear();
+				candidate.setLenient(false);
+				candidate.set(year + offset, month, day, 0, 0, 0);
+				try {
+					long candidateTime = candidate.getTimeInMillis();
+					if (candidateTime >= reference) return new Date(candidateTime);
+				} catch (IllegalArgumentException e) {
+					// Skip years where this month/day does not exist, such as February 29.
+				}
+			}
+		}
+		return null;
 	}
 }

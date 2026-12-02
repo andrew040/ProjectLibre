@@ -455,7 +455,7 @@ public class SpreadSheet extends CommonSpreadSheet implements Cloneable {
 				CommonSpreadSheetModel model = (CommonSpreadSheetModel) getModel();
 				if (e.getKeyCode() == KeyEvent.VK_INSERT)
 					executeAction(MenuActionConstants.ACTION_NEW);
-				else if (e.getKeyCode() == KeyEvent.VK_DELETE)
+				else if (e.getKeyCode() == KeyEvent.VK_DELETE && !isEditing())
 					executeAction(MenuActionConstants.ACTION_DELETE);
 				else if (e.getKeyCode() == KeyEvent.VK_F3)
 					GraphicManager.getInstance().doFind(SpreadSheet.this,null);
